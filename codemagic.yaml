@@ -1,0 +1,16 @@
+workflows:
+  build-macos-python:
+    name: Build D&D Modules for macOS
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    scripts:
+      - name: Install PyInstaller and Pillow
+        script: |
+          pip3 install pyinstaller pillow
+      - name: Build Mac Apps
+        script: |
+          pyinstaller --onefile --windowed --icon="logo.png" --add-data "*.png:." --add-data "*.wav:." --name "engine_dragon" engine_dragon.py
+          pyinstaller --onefile --windowed --icon="logo.png" --add-data "*.png:." --add-data "*.wav:." --name "engine_greek" engine_greek.py
+          pyinstaller --onefile --windowed --icon="logo.png" --add-data "logo.png:." --name "map_atlas" map_atlas.py
+    artifacts:
+      - dist/*.app
