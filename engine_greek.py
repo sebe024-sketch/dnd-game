@@ -9,6 +9,22 @@ try:
     import winsound
 except ImportError:
     winsound = None
+import subprocess
+
+def play_wav_crossplatform(filepath):
+    if not filepath or not os.path.exists(filepath):
+        return
+    if winsound:
+        winsound.PlaySound(filepath, winsound.SND_FILENAME | winsound.SND_ASYNC)
+    elif sys.platform == "darwin":  # macOS
+        subprocess.Popen(["afplay", filepath])
+    else:  # Linux
+        for player in ("paplay", "aplay"):
+            try:
+                subprocess.Popen([player, filepath])
+                break
+            except Exception:
+                pass
 
 
 # ==========================================
@@ -125,12 +141,13 @@ def play_audio(action):
         elif action == "Велосипед": sound_file = "bike.wav"
         elif action in ["Магия", "Сила Магии", "Крит", "Палочка Хаоса"]: sound_file = "magic.wav"
 
-        if sound_file and winsound:
+        if sound_file:
             full_sound_path = resolve_asset(sound_file)
             if os.path.exists(full_sound_path):
-                winsound.PlaySound(full_sound_path, winsound.SND_FILENAME | winsound.SND_ASYNC)
-            else:
+                play_wav_crossplatform(full_sound_path)
+            elif winsound:
                 winsound.Beep(600, 100)
+
 
     except Exception:
         pass
@@ -429,11 +446,11 @@ def run_battle_round():
 
     # Поражение, если Мастер помогал слишком часто (> 2 раз) или действий + взаимовыручки < 4
     if MASTER_HELP_COUNT > 2 or total_good_actions < 4:
-        if winsound:
-            if os.path.exists(lose_path):
-                winsound.PlaySound(lose_path, winsound.SND_FILENAME | winsound.SND_ASYNC)
-            else:
-                winsound.Beep(146, 600)
+        if os.path.exists(lose_path):
+            play_wav_crossplatform(lose_path)
+        elif winsound:
+            winsound.Beep(146, 600)
+
         animate_boss_counter_attack()
         fail_msg = "💀 ПОРАЖЕНИЕ! МАСТЕР ПОМОГАЛ СЛИШКОМ ЧАСТО!" if MASTER_HELP_COUNT > 2 else "💀 ПОРАЖЕНИЕ! НЕ ХВАТИЛО ВЗАИМОПОМОЩИ!"
         canvas.itemconfig(damage_text_id, text=fail_msg, fill="#ff3333")
@@ -466,11 +483,10 @@ def run_battle_round():
                 if kindness_helps_in_round > 0 else "🏆 ПОБЕДА! КОМАНДА САМА РАЗГРОМИЛА БОССА!")
     canvas.itemconfig(damage_text_id, text=win_text, fill="#2ecc71" if kindness_helps_in_round > 0 else "#f1c40f")
     root.update()
-    if winsound:
-        if os.path.exists(win_path):
-            winsound.PlaySound(win_path, winsound.SND_FILENAME | winsound.SND_ASYNC)
-        else:
-            winsound.Beep(1046, 500)
+    if os.path.exists(win_path):
+        play_wav_crossplatform(win_path)
+    elif winsound:
+        winsound.Beep(1046, 500)
 
 def on_closing(event=None):
     if winsound:
